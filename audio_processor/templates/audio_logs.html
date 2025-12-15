@@ -1,0 +1,135 @@
+{% extends "index.html" %}
+{% load static %}
+
+{% block content %}
+<nav id="nav">
+    <ul>
+        {% if user.is_authenticated %}
+            <li><a href="{% url 'main' %}">На главную</a></li>
+            <li><a href="{% url 'upload_audio' %}">Загрузить Аудио</a></li>
+            <li><a href="{% url 'audio_list' %}">Просмотреть Аудио</a></li>
+            <li><a href="{% url 'audio_logs' %}">Логи</a></li>
+            <li><a href="{% url 'logout' %}">Выйти</a></li>
+        {% else %}
+            <li><a href="{% url 'login' %}">Войти</a></li>
+        {% endif %}
+    </ul>
+</nav>
+
+<section class="main">
+    <header class="major">
+        <h1 style="text-align:center;">Логи действий с аудио</h1>
+    </header>
+
+    {% if user.is_staff %}
+        <form method="get" class="box" style="max-width: 700px; margin: 0 auto 1.5rem auto;">
+            <div class="row gtr-uniform">
+                <div class="col-6 col-12-medium">
+                    <label for="id_user">Пользователь</label>
+                    <select name="user" id="id_user">
+                        <option value="">— все —</option>
+                        {% for u in users %}
+                            <option value="{{ u.id }}"
+                                {% if filter_user_id|default:'' == u.id|stringformat:"s" %}selected{% endif %}>
+                                {{ u.username }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="col-6 col-12-medium">
+                    <label for="id_audio">ID аудио</label>
+                    <input type="text" name="audio" id="id_audio"
+                           value="{{ filter_audio_id }}">
+                </div>
+
+                <div class="col-12" style="text-align:right; margin-top: 0.75rem;">
+                    <button type="submit" class="button primary small">Фильтровать</button>
+                </div>
+            </div>
+        </form>
+    {% endif %}
+
+    <div class="table-wrapper">
+        <table>
+            <thead>
+                <tr>
+                    <th>Дата/время</th>
+                    {% if user.is_staff %}<th>Пользователь</th>{% endif %}
+                    <th>Действие</th>
+                    <th>Аудио</th>
+                    <th>Фрагмент</th>
+                    <th>Инфо</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for log in logs %}
+                    <tr>
+                        <td>{{ log.created_at|date:"d.m.Y H:i:s" }}</td>
+
+                        {% if user.is_staff %}
+                            <td>
+                                {% if log.user %}
+                                    {{ log.user.username }}
+                                {% else %}
+                                    <span style="opacity:0.6;">(нет)</span>
+                                {% endif %}
+                            </td>
+                        {% endif %}
+
+                        <td>{{ log.get_action_display }}</td>
+
+                        <td>
+                            {% if log.audio %}
+                                <a href="{% url 'audio_detail' audio_id=log.audio_id %}">
+                                    #{{ log.audio_id }}
+                                </a>
+                            {% else %}
+                                <span style="opacity:0.6;">—</span>
+                            {% endif %}
+                        </td>
+
+                        <td>
+                            {% if log.fragment %}
+                                №{{ log.fragment.fragment_index }}
+                            {% else %}
+                                <span style="opacity:0.6;">—</span>
+                            {% endif %}
+                        </td>
+
+                        <td>
+                            {% if log.info %}
+                                <code style="font-size:0.8rem;">
+                                    {{ log.info|safe }}
+                                </code>
+                            {% else %}
+                                <span style="opacity:0.6;">—</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr>
+                        <td colspan="6" style="text-align:center; opacity:0.7;">
+                            Логов пока нет.
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {% if is_paginated %}
+        <ul class="pagination">
+            {% if page_obj.has_previous %}
+                <li><a href="?page={{ page_obj.previous_page_number }}{% if filter_user_id %}&user={{ filter_user_id }}{% endif %}{% if filter_audio_id %}&audio={{ filter_audio_id }}{% endif %}" class="button small">Назад</a></li>
+            {% endif %}
+
+            <li><span class="button small disabled">Стр. {{ page_obj.number }} из {{ page_obj.paginator.num_pages }}</span></li>
+
+            {% if page_obj.has_next %}
+                <li><a href="?page={{ page_obj.next_page_number }}{% if filter_user_id %}&user={{ filter_user_id }}{% endif %}{% if filter_audio_id %}&audio={{ filter_audio_id }}{% endif %}" class="button small">Вперёд</a></li>
+            {% endif %}
+        </ul>
+    {% endif %}
+</section>
+{% endblock %}

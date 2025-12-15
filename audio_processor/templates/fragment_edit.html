@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Редактирование фрагмента {{ fragment.fragment_index }}</title>
+</head>
+<body>
+<h1>Редактирование фрагмента {{ fragment.fragment_index }}</h1>
+
+<p><a href="{% url 'audio_detail' audio_id=fragment.audio_id %}">Назад к аудио</a></p>
+
+<audio controls>
+    <source src="{{ fragment.fragment_file.url }}" type="audio/wav">
+</audio>
+
+<form method="post">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <button type="submit">Сохранить</button>
+</form>
+
+</body>
+</html>

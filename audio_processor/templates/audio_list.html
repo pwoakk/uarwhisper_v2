@@ -1,0 +1,92 @@
+{% extends 'index.html' %}
+{% load static %}
+
+{% block content %}
+					<nav id="nav">
+						<ul>
+							{% if user.is_authenticated %}
+                            <li><a href="{% url 'main' %}">На главную</a></li>
+                            <li><a href="{% url 'upload_audio' %}" class="active">Загрузить Аудио</a></li>
+                            <li><a href="{% url 'audio_list' %}">Просмотреть Аудио</a></li>
+                            {% else %}
+							<li><a href="#second">Войти</a></li>
+							<li><a href="#cta">Зарегистрироваться</a></li>
+							{% endif %}
+						</ul>
+					</nav>
+
+<section id="intro" class="main">
+    <header class="major">
+        <h2>Мои обработанные аудиозаписи</h2>
+    </header>
+    <div align="center"><h1>Редактирование аудиозаписей</h1></div>
+    <div align="center"><h3>{{ audio.audio_file.url }}</h3></div>
+
+    <table>
+        <tr>
+            <th width="20%">Аудиозапись</th>
+            <th width="80%">Текст</th>
+            <th>Действия</th>
+            <th></th>
+        </tr>
+        {% for audio in audio_list|dictsort:"id" %}
+        <tr>
+            <td colspan="5">№{{ audio.id }} Файл: {{ audio.audio_file }}</td>
+        </tr>
+        <tr>
+            <td>
+                <audio controls>
+                    <source src="{{ audio.audio_file.url }}" type="audio/wav">
+                    Ваш браузер не поддерживает аудиозапись
+                </audio>
+            </td>
+            <form method="post" action="{% url 'edit_fragments' audio.pk %}">
+                <td>
+                    {% csrf_token %}
+                    <textarea id="audio_text" name="audio_text">{{ audio.text }}</textarea>
+                </td>
+                <td>
+                    <button type="submit">Сохранить</button>
+                    <button type="button" onclick="document.location='{% url 'edit_fragments' audio.pk %}'">
+                        Фрагменты
+                    </button>
+                </td>
+            </form>
+            <td>
+                <form id="delete-form-{{ audio.pk }}" method="post" action="{% url 'delete_audio' audio.pk %}">
+                    {% csrf_token %}
+                    <button type="button" onclick="deleteAudio({{ audio.pk }})"
+                            style="background-color:#de7885">Удалить
+                    </button>
+                </form>
+            </td>
+
+        </tr>
+        {% endfor %}
+    </table>
+</section>
+<script>
+    function deleteAudio(audioId) {
+        if (confirm("Вы действительно хотите удалить аудиозапись?")) {
+            const form = document.getElementById('delete-form-' + audioId);
+            const csrftoken = document.querySelector('[name=csrfmiddlewaretoken]').value;
+            fetch(form.action, {
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': csrftoken,
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({ audioId: audioId }),
+            })
+            .then(response => {
+                if (response.ok) {
+                    location.reload();
+                } else {
+                    alert("Ошибка удаления.");
+                }
+            });
+        }
+    }
+</script>
+
+{% endblock %}

@@ -1,0 +1,29 @@
+{% extends "index.html" %}
+{% load static %}
+
+<!--{% block title %}-->
+<!--  {{tour.title}}-->
+<!--{% endblock %}-->
+
+{% block header %}
+    				<!-- Header -->
+					<header id="header" class="alt">
+						<span class="logo"><img src="{% static 'images/logo.svg' %}" alt="" /></span>
+						<h1>Whisper</h1>
+					</header>
+
+				<!-- Nav -->
+				<nav id="nav">
+					<ul>
+						{% if user.is_authenticated %}
+							<li><a href="{% url 'main' %}">На главную</a></li>
+							<li><a href="{% url 'upload_audio' %}">Загрузить Аудио</a></li>
+							<li><a href="{% url 'audio_list' %}">Просмотреть Аудио</a></li>
+							<li><a href="{% url 'logout' %}">Выйти</a></li>
+						{% else %}
+							<li><a href="{% url 'login' %}">Войти</a></li>
+						{% endif %}
+					</ul>
+				</nav>
+
+{% endblock %}

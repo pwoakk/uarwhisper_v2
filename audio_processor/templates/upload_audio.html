@@ -1,0 +1,19 @@
+{% extends 'index.html' %}
+{% load static %}
+
+{% block content %}
+<section id="intro" class="main">
+    <div class="spotlight">
+        <div class="content">
+            <header class="major">
+                <h2>Загрузить аудиозапись</h2>
+            </header>
+            <form method="post" enctype="multipart/form-data" class="content">
+                {% csrf_token %}
+                {{ form }}
+                <button type="submit" class="button icon solid fa-upload">Загрузить</button>
+            </form>
+        </div>
+    </div>
+</section>
+{% endblock %}

@@ -1,0 +1,426 @@
+{% extends 'index.html' %}
+{% load static %}
+{% block content %}
+
+<nav id="nav">
+    <ul>
+        {% if user.is_authenticated %}
+            <li><a href="{% url 'main' %}">На главную</a></li>
+            <li><a href="{% url 'upload_audio' %}">Загрузить Аудио</a></li>
+            <li><a href="{% url 'audio_list' %}">Просмотреть Аудио</a></li>
+        {% endif %}
+    </ul>
+</nav>
+
+<section class="main">
+    <header class="major">
+        <div align="center"><h1>Редактирование фрагментов</h1></div>
+    </header>
+
+    <!-- === ГЛАВНЫЙ ПЛЕЕР ДЛЯ ВСЕГО АУДИО === -->
+    <section class="main special">
+        <header class="major">
+            <h2>Исходное аудио</h2>
+            <p>{{ audio.audio_file.url }}</p>
+        </header>
+
+        <div id="main-player" style="max-width: 900px; margin: 0 auto;">
+            <div id="waveform-main" style="width: 100%; height: 96px;"></div>
+            <div id="wave-timeline-main" style="height: 30px;"></div>
+            <div id="time-display-main" class="time-display"></div>
+
+            <div class="speed-controls speed-controls-main">
+                <button type="button" id="main-play" class="button small speed-play-btn">▶ / ⏸</button>
+
+                <span class="speed-label">Скорость:</span>
+
+                <button type="button" class="button small main-rate-btn speed-btn" data-rate="0.5">0.5x</button>
+                <button type="button" class="button small main-rate-btn speed-btn" data-rate="1">1x</button>
+                <button type="button" class="button small main-rate-btn speed-btn" data-rate="1.5">1.5x</button>
+                <button type="button" class="button small main-rate-btn speed-btn" data-rate="2">2x</button>
+                <button type="button" class="button small main-rate-btn speed-btn" data-rate="3">3x</button>
+            </div>
+        </div>
+    </section>
+
+    <hr>
+
+    <!-- === ТАБЛИЦА ФРАГМЕНТОВ === -->
+    <div class="table-wrapper">
+        <table>
+            <thead>
+            <tr>
+                <th>№</th>
+                <th width="25%">Аудио фрагмент</th>
+                <th width="55%">Текст</th>
+                <th>Действие</th>
+            </tr>
+            </thead>
+
+            <tbody>
+            {% for fragment in audio_fragments|dictsort:"id" %}
+            <tr id="fragment-row-{{ fragment.id }}">
+                <td>{{ fragment.fragment_index }}</td>
+
+                <!-- ВОЛНА ФРАГМЕНТА + КНОПКИ -->
+                <td>
+                    <div class="fragment-player" style="min-width: 220px;">
+                        <div id="waveform-fragment-{{ fragment.id }}"
+                             class="waveform-fragment"
+                             data-fragment-id="{{ fragment.id }}"
+                             data-audio-url="{{ fragment.fragment_file.url }}"
+                             style="width: 100%; height: 64px;"></div>
+                        <div id="wave-timeline-{{ fragment.id }}" class="fragment-timeline"></div>
+                        <div id="time-display-{{ fragment.id }}" class="time-display"></div>
+                        <div class="speed-controls speed-controls-fragment">
+                            <button type="button"
+                                    class="button speed-play-btn fragment-play-btn"
+                                    data-fragment-id="{{ fragment.id }}">
+                                ▶ / ⏸
+                            </button>
+
+                            <button type="button"
+                                    class="button main-rate-btn speed-btn fragment-rate-btn"
+                                    data-fragment-id="{{ fragment.id }}"
+                                    data-rate="0.25">0.25</button>
+                            <button type="button"
+                                    class="button main-rate-btn speed-btn fragment-rate-btn"
+                                    data-fragment-id="{{ fragment.id }}"
+                                    data-rate="0.5">0.5</button>
+                            <button type="button"
+                                    class="button main-rate-btn speed-btn fragment-rate-btn"
+                                    data-fragment-id="{{ fragment.id }}"
+                                    data-rate="0.75">0.75</button>
+                            <button type="button"
+                                    class="button main-rate-btn speed-btn fragment-rate-btn"
+                                    data-fragment-id="{{ fragment.id }}"
+                                    data-rate="1">1</button>
+                            <button type="button"
+                                    class="button main-rate-btn speed-btn fragment-rate-btn"
+                                    data-fragment-id="{{ fragment.id }}"
+                                    data-rate="1.5">1.5</button>
+                            <button type="button"
+                                    class="button main-rate-btn speed-btn fragment-rate-btn"
+                                    data-fragment-id="{{ fragment.id }}"
+                                    data-rate="2">2</button>
+                        </div>
+                    </div>
+                </td>
+
+                <!-- РЕДАКТИРУЕМЫЙ ТЕКСТ ФРАГМЕНТА -->
+                <td class="fragment-text-cell">
+                    <div class="fragment-text-wrapper">
+                        <form method="post"
+                            action="{% url 'fragment_edit' fragment.id %}"
+                            class="fragment-form"
+                            data-fragment-id="{{ fragment.id }}">
+                            {% csrf_token %}
+                            <textarea name="fragment_text"
+                                    class="fragment-textarea">{{ fragment.fragment_text }}</textarea>
+                        </form>
+                    </div>
+                </td>
+
+
+
+                <!-- КНОПКИ ДЕЙСТВИЙ -->
+<td class="fragment-actions">
+    <div class="actions-column">
+
+        <!-- Сохранить -->
+        <button type="button"
+                class="action-btn action-btn-save fragment-save-btn"
+                data-fragment-id="{{ fragment.id }}"
+                title="Сохранить фрагмент">
+            <!-- Минималистичная иконка "save" -->
+            💾
+        </button>
+
+        <!-- Удалить -->
+        <form id="delete-form-{{ fragment.id }}"
+              method="post"
+              action="{% url 'delete_fragment' fragment.id %}">
+            {% csrf_token %}
+            <button type="button"
+                    class="action-btn action-btn-delete fragment-delete-btn"
+                    data-fragment-id="{{ fragment.id }}"
+                    title="Удалить фрагмент">
+                ✖
+            </button>
+        </form>
+
+    </div>
+</td>
+
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <hr>
+
+    <h2>Полный текст</h2>
+    <textarea id="audio_text" name="audio_text" style="width:100%;min-height:120px;" readonly>
+{{ audio.text }}
+    </textarea>
+
+</section>
+
+<!-- WaveSurfer.js с CDN -->
+<script src="{% static 'assets/js/wavesurfer.js' %}"></script>
+<script src="{% static 'assets/js/timeline.min.js' %}"></script>
+
+<script>
+    // ==== CSRF ====
+    function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            const cookies = document.cookie.split(';');
+            for (let i = 0; i < cookies.length; i++) {
+                const cookie = cookies[i].trim();
+                if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return cookieValue;
+    }
+    const csrftoken = getCookie('csrftoken');
+
+    // Форматирование секунд в MM:SS
+    function formatTime(sec) {
+        if (!isFinite(sec)) return "00:00";
+        sec = Math.floor(sec);
+        let m = Math.floor(sec / 60);
+        let s = sec % 60;
+        if (m < 10) m = "0" + m;
+        if (s < 10) s = "0" + s;
+        return m + ":" + s;
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+
+        // ==== AJAX-СОХРАНЕНИЕ ФРАГМЕНТОВ ====
+        document.querySelectorAll('.fragment-save-btn').forEach(btn => {
+            btn.addEventListener('click', function () {
+                const fragmentId = this.dataset.fragmentId;
+                const form = document.querySelector(
+                    `form.fragment-form[data-fragment-id="${fragmentId}"]`
+                );
+                if (!form) return;
+
+                const textarea = form.querySelector('.fragment-textarea');
+                const formData = new FormData(form);
+
+                fetch(form.action, {
+                    method: 'POST',
+                    headers: {
+                        'X-CSRFToken': csrftoken,
+                        'X-Requested-With': 'XMLHttpRequest',
+                    },
+                    body: formData,
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        if (textarea) {
+                            textarea.value = data.fragment_text;
+                            textarea.style.backgroundColor = '#e1ffdd';
+                            setTimeout(() => textarea.style.backgroundColor = '', 500);
+                        }
+                        const audioTextArea = document.getElementById('audio_text');
+                        if (audioTextArea && data.audio_text !== undefined) {
+                            audioTextArea.value = data.audio_text;
+                        }
+                    } else {
+                        alert('Ошибка сохранения');
+                        console.log(data);
+                    }
+                })
+                .catch(err => {
+                    console.error(err);
+                    alert('Ошибка связи с сервером');
+                });
+            });
+        });
+
+        // ==== AJAX-УДАЛЕНИЕ ФРАГМЕНТОВ ====
+        document.querySelectorAll('.fragment-delete-btn').forEach(btn => {
+            btn.addEventListener('click', function () {
+                const fragmentId = this.dataset.fragmentId;
+                if (!confirm('Вы действительно хотите удалить фрагмент?')) return;
+
+                const form = document.getElementById('delete-form-' + fragmentId);
+                if (!form) return;
+
+                const formData = new FormData(form);
+
+                fetch(form.action, {
+                    method: 'POST',
+                    headers: {
+                        'X-CSRFToken': csrftoken,
+                        'X-Requested-With': 'XMLHttpRequest',
+                    },
+                    body: formData,
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        const row = document.getElementById('fragment-row-' + fragmentId);
+                        if (row) row.remove();
+
+                        const audioTextArea = document.getElementById('audio_text');
+                        if (audioTextArea && data.audio_text !== undefined) {
+                            audioTextArea.value = data.audio_text;
+                        }
+                    } else {
+                        alert('Ошибка удаления');
+                        console.log(data);
+                    }
+                })
+                .catch(err => {
+                    console.error(err);
+                    alert('Ошибка связи с сервером');
+                });
+            });
+        });
+
+        // ==== WAVESURFER: ГЛАВНОЕ АУДИО ====
+        let mainWave = null;
+        const mainContainer = document.getElementById('waveform-main');
+
+        if (mainContainer && window.WaveSurfer) {
+            mainWave = WaveSurfer.create({
+                container: mainContainer,
+                waveColor: '#6c6f93',
+                progressColor: '#44bd32',
+                cursorColor: '#0088cc',
+                height: 80,
+                barWidth: 2,
+                barGap: 1,
+                plugins: window.WaveSurfer && WaveSurfer.Timeline ? [
+                    WaveSurfer.Timeline.create({
+                        container: '#wave-timeline-main',
+                        height: 24,
+                        notchPercentHeight: 20
+                    })
+                ] : []
+            });
+
+            mainWave.load("{{ audio.audio_file.url }}");
+
+            const mainPlayBtn = document.getElementById('main-play');
+            if (mainPlayBtn) {
+                mainPlayBtn.addEventListener('click', function () {
+                    mainWave.playPause();
+                });
+            }
+
+            document.querySelectorAll('.main-rate-btn').forEach(btn => {
+                btn.addEventListener('click', function () {
+                    const rate = parseFloat(this.dataset.rate);
+                    if (!isNaN(rate)) {
+                        mainWave.setPlaybackRate(rate);
+                    }
+                });
+            });
+
+            const timeDispMain = document.getElementById('time-display-main');
+
+            mainWave.on('ready', () => {
+                if (timeDispMain) {
+                    timeDispMain.textContent =
+                        `00:00 / ${formatTime(mainWave.getDuration())}`;
+                }
+            });
+
+            mainWave.on('audioprocess', () => {
+                if (timeDispMain) {
+                    timeDispMain.textContent =
+                        `${formatTime(mainWave.getCurrentTime())} / ${formatTime(mainWave.getDuration())}`;
+                }
+            });
+
+            mainWave.on('seek', () => {
+                if (timeDispMain) {
+                    timeDispMain.textContent =
+                        `${formatTime(mainWave.getCurrentTime())} / ${formatTime(mainWave.getDuration())}`;
+                }
+            });
+        }
+
+        // ==== WAVESURFER: ФРАГМЕНТЫ ====
+        const fragmentWaves = {};
+
+        document.querySelectorAll('.waveform-fragment').forEach(div => {
+            const fragmentId = div.dataset.fragmentId;
+            const audioUrl = div.dataset.audioUrl;
+            const timelineSelector = '#wave-timeline-' + fragmentId;
+            const timeDisplay = document.getElementById('time-display-' + fragmentId);
+
+            const ws = WaveSurfer.create({
+                container: div,
+                waveColor: '#7f8fa6',
+                progressColor: '#44bd32',
+                cursorColor: '#0088cc',
+                height: 60,
+                barWidth: 2,
+                barGap: 1,
+                plugins: window.WaveSurfer && WaveSurfer.Timeline ? [
+                    WaveSurfer.Timeline.create({
+                        container: timelineSelector,
+                        height: 20,
+                        notchPercentHeight: 20
+                    })
+                ] : []
+            });
+
+            ws.load(audioUrl);
+            fragmentWaves[fragmentId] = ws;
+
+            if (timeDisplay) {
+                ws.on('ready', () => {
+                    timeDisplay.textContent =
+                        `00:00 / ${formatTime(ws.getDuration())}`;
+                });
+
+                ws.on('audioprocess', () => {
+                    timeDisplay.textContent =
+                        `${formatTime(ws.getCurrentTime())} / ${formatTime(ws.getDuration())}`;
+                });
+
+                ws.on('seek', () => {
+                    timeDisplay.textContent =
+                        `${formatTime(ws.getCurrentTime())} / ${formatTime(ws.getDuration())}`;
+                });
+            }
+        });
+
+        // play/pause для фрагментов
+        document.querySelectorAll('.fragment-play-btn').forEach(btn => {
+            btn.addEventListener('click', function () {
+                const fragmentId = this.dataset.fragmentId;
+                const ws = fragmentWaves[fragmentId];
+                if (ws) {
+                    ws.playPause();
+                }
+            });
+        });
+
+        // смена скорости для фрагментов
+        document.querySelectorAll('.fragment-rate-btn').forEach(btn => {
+            btn.addEventListener('click', function () {
+                const fragmentId = this.dataset.fragmentId;
+                const rate = parseFloat(this.dataset.rate);
+                const ws = fragmentWaves[fragmentId];
+                if (ws && !isNaN(rate)) {
+                    ws.setPlaybackRate(rate);
+                }
+            });
+        });
+    });
+</script>
+
+{% endblock %}
